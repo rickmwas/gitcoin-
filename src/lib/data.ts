@@ -1,11 +1,4 @@
-import type { User, Contribution, CareerDataPoint, Nft } from "./types";
-
-export const user: User = {
-  name: "Alex 'Glitch' Virtanen",
-  githubUsername: "alex-glitch",
-  walletAddress: "0x1234...AbCd",
-  avatarUrl: "https://picsum.photos/seed/user-avatar/100/100",
-};
+import type { Contribution, CareerDataPoint, Nft } from "./types";
 
 export const contributions: Contribution[] = [
   {
@@ -67,8 +60,6 @@ export const nfts: Nft[] = [
   },
 ];
 
-export const overallTrustScore = 82;
-
 export const skills: string[] = [
   "Go",
   "TypeScript",
@@ -81,3 +72,5 @@ export const skills: string[] = [
   "Docker",
   "Kubernetes",
 ];
+
+    

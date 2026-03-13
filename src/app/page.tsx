@@ -1,11 +1,7 @@
-import {
-  user,
-  contributions,
-  careerData,
-  nfts,
-  overallTrustScore,
-  skills,
-} from "@/lib/data";
+'use client';
+
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 import { UserProfileCard } from "@/components/user-profile-card";
 import { TrustScoreGauge } from "@/components/trust-score-gauge";
 import { SkillsCard } from "@/components/skills-card";
@@ -13,8 +9,42 @@ import { CareerGraph } from "@/components/career-graph";
 import { ContributionsSection } from "@/components/contributions-section";
 import { NftGallery } from "@/components/nft-gallery";
 import { DashboardHeader } from "@/components/dashboard-header";
+import { contributions, careerData, nfts, skills } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, "users", user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<{
+    githubUsername: string;
+    displayName: string;
+    walletAddress: string;
+    profileImageUrl: string;
+    photoURL: string;
+    trustScore: number;
+  }>(userDocRef);
+
+  if (isUserLoading || (user && isProfileLoading)) {
+    return <LoadingState />;
+  }
+
+  if (!user || !userProfile) {
+    return <LoggedOutState />;
+  }
+  
+  const displayUser = {
+      name: userProfile.githubUsername || user.displayName || 'Anonymous',
+      githubUsername: userProfile.githubUsername || 'N/A',
+      walletAddress: userProfile.walletAddress ? `${userProfile.walletAddress.slice(0, 6)}...${userProfile.walletAddress.slice(-4)}` : 'Not connected',
+      avatarUrl: userProfile.profileImageUrl || user.photoURL || "https://picsum.photos/seed/user-avatar/100/100"
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <DashboardHeader />
@@ -22,8 +52,8 @@ export default function Home() {
         <div className="container mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <aside className="lg:col-span-4 xl:col-span-3 space-y-8">
-              <UserProfileCard user={user} />
-              <TrustScoreGauge score={overallTrustScore} />
+              <UserProfileCard user={displayUser} />
+              <TrustScoreGauge score={userProfile.trustScore || 0} />
               <SkillsCard skills={skills} />
             </aside>
 
@@ -38,3 +68,43 @@ export default function Home() {
     </div>
   );
 }
+
+function LoadingState() {
+  return (
+     <div className="flex flex-col min-h-screen bg-background">
+      <DashboardHeader />
+      <main className="flex-1 p-4 md:p-8 lg:p-12">
+        <div className="container mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+             <aside className="lg:col-span-4 xl:col-span-3 space-y-8">
+                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-48 w-full" />
+                <Skeleton className="h-32 w-full" />
+             </aside>
+             <div className="lg:col-span-8 xl:col-span-9 space-y-8">
+                <Skeleton className="h-80 w-full" />
+                <Skeleton className="h-96 w-full" />
+                <Skeleton className="h-64 w-full" />
+             </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function LoggedOutState() {
+    return (
+        <div className="flex flex-col min-h-screen bg-background">
+            <DashboardHeader />
+            <main className="flex-1 flex items-center justify-center p-4 md:p-8 lg:p-12">
+                <div className="text-center">
+                    <h2 className="text-3xl font-bold font-headline mb-4">Welcome to GitCoin++</h2>
+                    <p className="text-muted-foreground mb-8">Connect your GitHub and Wallet to get started.</p>
+                </div>
+            </main>
+        </div>
+    )
+}
+
+    

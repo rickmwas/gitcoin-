@@ -48,7 +48,8 @@
         "walletAddress",
         "githubUsername",
         "trustScore",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     "GitHubRepository": {
@@ -300,8 +301,7 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "github.com"
     ]
   },
   "firestore": {
@@ -418,3 +418,4 @@
     "reasoning": "The Firestore structure for GitCoin++ is designed with a strong emphasis on Authorization Independence, Structural Segregation, and clear Access Modeling, ensuring robust, scalable, and debuggable security rules. \n\n**Authorization Independence (CRITICAL):** This design prioritizes eliminating `get()` calls in security rules to prevent transactional breaks and simplify debugging. For user-specific data (UserProfile, GitHubRepository, Contribution, NFTBadge), authorization context is denormalized. The `userId` is explicitly embedded in the document path (e.g., `/users/{userId}/...`) and also included as a field within the document itself (e.g., `resource.data.userId`). This dual approach allows security rules to verify ownership directly from the path or the document's `userId` field, making rules atomic and independent of parent document attributes. For example, a user's `Contribution` document can be authorized solely by checking if `request.auth.uid == resource.data.userId` or `request.auth.uid == userId` (from the path), without needing to fetch the parent `UserProfile` or `GitHubRepository`.\n\n**Query as Authorization Patterns (QAPs):** The structural segregation and hierarchical nesting directly support QAPs, making `list` operations secure and efficient. \n*   For `UserProfile`, while direct `list` operations on `/users` are generally discouraged for security and performance, individual profiles are securely accessed via `/users/{userId}`. If a public directory of users were needed, a denormalized `/publicUserProfiles/{userId}` collection would be created to explicitly manage public visibility. For now, public fields are managed within the main `UserProfile` document with specific read rules.\n*   For user-owned subcollections like `GitHubRepository`, `Contribution`, and `NFTBadge` (e.g., `/users/{userId}/contributions/{contributionId}`), listing all items for a specific `userId` is inherently secure. A query to `/users/someUserId/contributions` will only return contributions belonging to `someUserId`, and rules can easily enforce `request.auth.uid == someUserId` for owner access, or broader read access for public viewing of a specific user's portfolio.\n*   The global `/skills` collection is designed for public read access, supporting secure `list` operations without user-specific authorization.\n\n**Structural Segregation:** Each collection maintains a homogeneous security posture. For instance, all documents in `/users/{userId}/githubRepositories` are private to `userId`. There is no mixing of public and private data within the same collection. This simplifies security rules significantly, as the rule logic for a collection applies uniformly to all its documents.\n\n**Access Modeling:**\n*   **Private Data:** `UserProfile` data is primarily private, modeled with path-based ownership at `/users/{userId}`.\n*   **User-Owned Hierarchical Data:** `GitHubRepository`, `Contribution`, and `NFTBadge` entities, which represent `1:N` relationships with `UserProfile`, are nested directly under the user's path (e.g., `/users/{userId}/githubRepositories`). This clearly associates data with its owner.\n*   **Global Roles (DBAC):** An `/admins/{adminId}` collection is introduced to implement Database Access Control (DBAC) for administrative roles, relying on 'existence over content' checks in security rules to grant permissions (e.g., for managing global `Skill` data).\n\n**Data Clarity and Predictability:** Semantic naming conventions are consistently applied (e.g., `{userId}`, `{repositoryId}`). All authorization-relevant fields like `userId` are explicitly part of the document schema, promoting predictable and auditable authorization logic."
   }
 }
+    
