@@ -6,7 +6,6 @@ import { Github, Wallet, Check, LogOut } from "lucide-react";
 import { useAuth, useUser, useFirestore } from "@/firebase";
 import { GithubAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useAccount, useConnect, useDisconnect, useEnsName } from "wagmi";
-import { InjectedConnector } from "wagmi/connectors/injected";
 import { doc, getDoc } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
@@ -17,9 +16,7 @@ export function ConnectButton() {
   const firestore = useFirestore();
   const { address, isConnected } = useAccount();
   const { data: ensName } = useEnsName({ address });
-  const { connect } = useConnect({
-    connector: new InjectedConnector(),
-  });
+  const { connect, connectors } = useConnect();
   const { disconnect: disconnectWallet } = useDisconnect();
 
   const handleGithubLogin = async () => {
@@ -51,8 +48,8 @@ export function ConnectButton() {
   };
 
   const handleWalletConnect = () => {
-    if (!user) return;
-    connect();
+    if (!user || !connectors.length) return;
+    connect({ connector: connectors[0] });
   };
 
   const handleLogout = async () => {
@@ -105,4 +102,3 @@ export function ConnectButton() {
     </div>
   );
 }
-    
