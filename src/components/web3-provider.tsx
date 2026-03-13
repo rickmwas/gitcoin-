@@ -8,8 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 
 // 1. Get a project ID from https://cloud.walletconnect.com
-// This is a placeholder and should be replaced with your actual project ID.
-const projectId = 'YOUR_PROJECT_ID';
+const projectId = '126ac89aefa7999d3525cca13b7748d9';
 
 // 2. Create wagmiConfig
 const metadata = {
