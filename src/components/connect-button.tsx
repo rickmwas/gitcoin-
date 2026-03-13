@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Button } from "@/components/ui/button";
 import { Github, Wallet, Check, LogOut } from "lucide-react";
 import { useAuth, useUser, useFirestore } from "@/firebase";
-import { GithubAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { GithubAuthProvider, signInWithPopup, signOut, getAdditionalUserInfo, type UserCredential } from "firebase/auth";
 import { useAccount, useDisconnect, useEnsName } from "wagmi";
 import { doc, getDoc, collection } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -27,22 +27,22 @@ export function ConnectButton() {
     const provider = new GithubAuthProvider();
     provider.addScope('repo');
     try {
-      const result = await signInWithPopup(auth, provider);
+      const result: UserCredential = await signInWithPopup(auth, provider);
       const githubUser = result.user;
-      const additionalUserInfo = result.additionalUserInfo;
+      const additionalUserInfo = getAdditionalUserInfo(result);
 
       // Get GitHub access token
       const credential = GithubAuthProvider.credentialFromResult(result);
       const accessToken = credential?.accessToken;
 
-      if (githubUser && githubUser.email) {
+      if (githubUser) {
         const userRef = doc(firestore, "users", githubUser.uid);
         const userDoc = await getDoc(userRef);
         if (!userDoc.exists()) {
           setDocumentNonBlocking(userRef, {
             id: githubUser.uid,
             githubUsername: additionalUserInfo?.username || "N/A",
-            email: githubUser.email,
+            email: githubUser.email || "", // Store email if available, but don't require it
             profileImageUrl: githubUser.photoURL || "",
             trustScore: 0,
             createdAt: new Date().toISOString(),
@@ -78,12 +78,24 @@ export function ConnectButton() {
               }, { merge: true });
             }
           } else {
-             console.error("Failed to fetch GitHub repositories");
+             console.error("Failed to fetch GitHub repositories:", await reposResponse.text());
+             toast({
+                variant: "destructive",
+                title: "Could not fetch repositories",
+                description: "There was a problem fetching your repositories from GitHub. Please try again.",
+             });
           }
+        } else {
+            toast({
+                variant: "destructive",
+                title: "GitHub Token Missing",
+                description: "Could not get the access token from GitHub to fetch repositories.",
+            });
         }
       }
     } catch (error) {
        if (error instanceof FirebaseError && error.code === 'auth/popup-closed-by-user') {
+        // This is not an actual error, but a user action. No toast needed.
         console.log("GitHub sign-in cancelled by user.");
         return;
       }
