@@ -1,0 +1,420 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's decentralized identity and profile within the GitCoin++ system, linking their wallet and GitHub accounts.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "walletAddress": {
+          "type": "string",
+          "description": "The user's blockchain wallet address, forming part of their Decentralized Identity (DID)."
+        },
+        "githubUsername": {
+          "type": "string",
+          "description": "The user's GitHub username, forming part of their Decentralized Identity (DID)."
+        },
+        "email": {
+          "type": "string",
+          "description": "An optional email address for user communication.",
+          "format": "email"
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the user's profile image.",
+          "format": "uri"
+        },
+        "trustScore": {
+          "type": "number",
+          "description": "The dynamically computed trust score for the user, based on their contributions and impact."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "walletAddress",
+        "githubUsername",
+        "trustScore",
+        "createdAt"
+      ]
+    },
+    "GitHubRepository": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GitHubRepository",
+      "type": "object",
+      "description": "Stores metadata about a GitHub repository associated with a user's contributions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GitHubRepository entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile that owns or contributes to this repository. (Relationship: UserProfile 1:N GitHubRepository)"
+        },
+        "githubId": {
+          "type": "string",
+          "description": "The unique identifier for the repository as provided by GitHub."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the GitHub repository."
+        },
+        "owner": {
+          "type": "string",
+          "description": "The GitHub username of the repository owner."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL to the GitHub repository.",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the repository."
+        },
+        "lastFetchedAt": {
+          "type": "string",
+          "description": "Timestamp of the last time contributions were automatically fetched from this repository.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "githubId",
+        "name",
+        "owner",
+        "url"
+      ]
+    },
+    "Contribution": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Contribution",
+      "type": "object",
+      "description": "Represents a single verifiable contribution made by a user to a GitHub repository, with associated AI analysis and blockchain proof.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Contribution entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who made this contribution. (Relationship: UserProfile 1:N Contribution)"
+        },
+        "repositoryId": {
+          "type": "string",
+          "description": "Reference to the GitHubRepository where this contribution was made. (Relationship: GitHubRepository 1:N Contribution)"
+        },
+        "githubIdentifier": {
+          "type": "string",
+          "description": "The unique identifier for this contribution on GitHub (e.g., commit SHA, pull request number)."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of contribution (e.g., 'commit', 'pull_request')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or subject of the contribution (e.g., commit message, pull request title)."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL to the specific contribution on GitHub.",
+          "format": "uri"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the contribution was made.",
+          "format": "date-time"
+        },
+        "githubHash": {
+          "type": "string",
+          "description": "A unique hash derived from the GitHub content of the contribution, used for immutability."
+        },
+        "blockchainProofHash": {
+          "type": "string",
+          "description": "The hash of the contribution stored on-chain for verifiable proof."
+        },
+        "complexityScore": {
+          "type": "number",
+          "description": "AI-generated score indicating the complexity of the contribution (0-100)."
+        },
+        "impactScore": {
+          "type": "number",
+          "description": "AI-generated score indicating the impact of the contribution (0-100)."
+        },
+        "spamProbability": {
+          "type": "number",
+          "description": "Optional AI-generated probability that the contribution is spam or low-value (0-100)."
+        },
+        "skillIds": {
+          "type": "array",
+          "description": "References to Skill entities identified in this contribution by the AI. (Relationship: Skill N:N Contribution)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nftBadgeId": {
+          "type": "string",
+          "description": "Optional reference to an NFTBadge entity if an NFT was minted for this contribution. (Relationship: Contribution 1:1 NFTBadge)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this contribution record was created or first fetched into the system.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "repositoryId",
+        "githubIdentifier",
+        "type",
+        "title",
+        "url",
+        "timestamp",
+        "githubHash",
+        "blockchainProofHash",
+        "complexityScore",
+        "impactScore",
+        "createdAt"
+      ]
+    },
+    "Skill": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Skill",
+      "type": "object",
+      "description": "Represents a distinct skill identified by the AI in user contributions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Skill entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the skill (e.g., 'Node.js', 'Python', 'Machine Learning')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the skill."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "NFTBadge": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "NFTBadge",
+      "type": "object",
+      "description": "Represents an NFT badge minted for a verified contribution, storing its blockchain details and a snapshot of its metadata.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the NFTBadge entity."
+        },
+        "contributionId": {
+          "type": "string",
+          "description": "Reference to the Contribution entity for which this NFT badge was minted. (Relationship: Contribution 1:1 NFTBadge)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who owns this NFT badge. (Relationship: UserProfile 1:N NFTBadge)"
+        },
+        "contractAddress": {
+          "type": "string",
+          "description": "The blockchain address of the ERC-721/1155 smart contract from which the NFT was minted."
+        },
+        "tokenId": {
+          "type": "string",
+          "description": "The unique identifier of the NFT within its smart contract."
+        },
+        "metadataUri": {
+          "type": "string",
+          "description": "URI pointing to the NFT's metadata, typically stored on IPFS.",
+          "format": "uri"
+        },
+        "transactionHash": {
+          "type": "string",
+          "description": "The blockchain transaction hash of the NFT minting event."
+        },
+        "mintedAt": {
+          "type": "string",
+          "description": "Timestamp when the NFT was minted.",
+          "format": "date-time"
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Snapshot of the project name at the time of NFT minting."
+        },
+        "skillsSnapshot": {
+          "type": "array",
+          "description": "Snapshot of the skills identified for the contribution at the time of NFT minting.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "impactScoreSnapshot": {
+          "type": "number",
+          "description": "Snapshot of the impact score for the contribution at the time of NFT minting."
+        },
+        "trustScoreSnapshot": {
+          "type": "number",
+          "description": "Snapshot of the user's trust score at the time of NFT minting."
+        },
+        "githubRepoHashSnapshot": {
+          "type": "string",
+          "description": "Snapshot of the GitHub repository hash associated with the contribution at the time of NFT minting."
+        }
+      },
+      "required": [
+        "id",
+        "contributionId",
+        "userId",
+        "contractAddress",
+        "tokenId",
+        "metadataUri",
+        "transactionHash",
+        "mintedAt",
+        "projectName",
+        "skillsSnapshot",
+        "impactScoreSnapshot",
+        "githubRepoHashSnapshot"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores the core decentralized identity and profile information for each user. The document ID `{userId}` matches `request.auth.uid` for ownership. Includes public-facing fields for showcasing (e.g., `githubUsername`, `profileImageUrl`, `trustScore`), and private-facing fields (e.g., `email`).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user, matching the document's 'id' field."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/githubRepositories/{repositoryId}",
+        "definition": {
+          "entityName": "GitHubRepository",
+          "schema": {
+            "$ref": "#/backend/entities/GitHubRepository"
+          },
+          "description": "A subcollection holding metadata for GitHub repositories associated with a specific user. Authorization is independent, as the document's `userId` field (which must match the path's `{userId}` and `request.auth.uid`) directly identifies the owner. This ensures that a user can only manage their own linked repositories.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user who owns this repository record."
+            },
+            {
+              "name": "repositoryId",
+              "description": "The unique identifier for this specific GitHub repository record within the user's collection."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/contributions/{contributionId}",
+        "definition": {
+          "entityName": "Contribution",
+          "schema": {
+            "$ref": "#/backend/entities/Contribution"
+          },
+          "description": "A subcollection storing verifiable contributions made by a user. Authorization is independent, relying on the `userId` field within the document (which must match the path's `{userId}` and `request.auth.uid`) to grant read/write access to the owner. This path also supports secure listing of all contributions for a given user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user who made this contribution."
+            },
+            {
+              "name": "contributionId",
+              "description": "The unique identifier for this specific contribution record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/nftBadges/{nftBadgeId}",
+        "definition": {
+          "entityName": "NFTBadge",
+          "schema": {
+            "$ref": "#/backend/entities/NFTBadge"
+          },
+          "description": "A subcollection for NFT badges minted for a user's verified contributions. Authorization is independent, as the `userId` field in the document (which must match the path's `{userId}` and `request.auth.uid`) dictates ownership. This structure allows secure display and management of a user's NFT collection.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user who owns this NFT badge."
+            },
+            {
+              "name": "nftBadgeId",
+              "description": "The unique identifier for this specific NFT badge."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/skills/{skillId}",
+        "definition": {
+          "entityName": "Skill",
+          "schema": {
+            "$ref": "#/backend/entities/Skill"
+          },
+          "description": "A top-level collection containing a global, curated list of skills identified by the AI. This collection is publicly readable for display across the platform and requires administrative privileges for write operations.",
+          "params": [
+            {
+              "name": "skillId",
+              "description": "The unique identifier for a specific skill."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/admins/{adminId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "A top-level collection used for Database Access Control (DBAC). The existence of a document at `/admins/{request.auth.uid}` grants administrative privileges, allowing for simplified rule evaluation (e.g., for managing global 'Skill' data). Documents here contain minimal data, primarily serving as flags.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique Firebase Authentication UID of a user designated as an administrator."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for GitCoin++ is designed with a strong emphasis on Authorization Independence, Structural Segregation, and clear Access Modeling, ensuring robust, scalable, and debuggable security rules. \n\n**Authorization Independence (CRITICAL):** This design prioritizes eliminating `get()` calls in security rules to prevent transactional breaks and simplify debugging. For user-specific data (UserProfile, GitHubRepository, Contribution, NFTBadge), authorization context is denormalized. The `userId` is explicitly embedded in the document path (e.g., `/users/{userId}/...`) and also included as a field within the document itself (e.g., `resource.data.userId`). This dual approach allows security rules to verify ownership directly from the path or the document's `userId` field, making rules atomic and independent of parent document attributes. For example, a user's `Contribution` document can be authorized solely by checking if `request.auth.uid == resource.data.userId` or `request.auth.uid == userId` (from the path), without needing to fetch the parent `UserProfile` or `GitHubRepository`.\n\n**Query as Authorization Patterns (QAPs):** The structural segregation and hierarchical nesting directly support QAPs, making `list` operations secure and efficient. \n*   For `UserProfile`, while direct `list` operations on `/users` are generally discouraged for security and performance, individual profiles are securely accessed via `/users/{userId}`. If a public directory of users were needed, a denormalized `/publicUserProfiles/{userId}` collection would be created to explicitly manage public visibility. For now, public fields are managed within the main `UserProfile` document with specific read rules.\n*   For user-owned subcollections like `GitHubRepository`, `Contribution`, and `NFTBadge` (e.g., `/users/{userId}/contributions/{contributionId}`), listing all items for a specific `userId` is inherently secure. A query to `/users/someUserId/contributions` will only return contributions belonging to `someUserId`, and rules can easily enforce `request.auth.uid == someUserId` for owner access, or broader read access for public viewing of a specific user's portfolio.\n*   The global `/skills` collection is designed for public read access, supporting secure `list` operations without user-specific authorization.\n\n**Structural Segregation:** Each collection maintains a homogeneous security posture. For instance, all documents in `/users/{userId}/githubRepositories` are private to `userId`. There is no mixing of public and private data within the same collection. This simplifies security rules significantly, as the rule logic for a collection applies uniformly to all its documents.\n\n**Access Modeling:**\n*   **Private Data:** `UserProfile` data is primarily private, modeled with path-based ownership at `/users/{userId}`.\n*   **User-Owned Hierarchical Data:** `GitHubRepository`, `Contribution`, and `NFTBadge` entities, which represent `1:N` relationships with `UserProfile`, are nested directly under the user's path (e.g., `/users/{userId}/githubRepositories`). This clearly associates data with its owner.\n*   **Global Roles (DBAC):** An `/admins/{adminId}` collection is introduced to implement Database Access Control (DBAC) for administrative roles, relying on 'existence over content' checks in security rules to grant permissions (e.g., for managing global `Skill` data).\n\n**Data Clarity and Predictability:** Semantic naming conventions are consistently applied (e.g., `{userId}`, `{repositoryId}`). All authorization-relevant fields like `userId` are explicitly part of the document schema, promoting predictable and auditable authorization logic."
+  }
+}

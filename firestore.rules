@@ -1,0 +1,215 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model where all user-generated content
+ * is segregated into private subcollections. The security model is built on the principle of
+ * "Authorization Independence," meaning that authorization decisions are made using data on the document
+ * being accessed, avoiding slow and costly `get()` calls to parent documents.
+ *
+ * Data Structure: The data is organized hierarchically. All user-specific data, including their profile,
+ * repositories, contributions, and NFT badges, is nested under the `/users/{userId}` path. This creates a
+ * clear data boundary for each user. Global, public data like skills is stored in a separate top-level
+ * `/skills` collection. Administrative roles are managed via an existence-based check in the `/admins` collection.
+ *
+ * Key Security Decisions:
+ * - User Enumeration is blocked by disallowing `list` operations on the top-level `/users` collection.
+ * - All user subcollections (`githubRepositories`, `contributions`, `nftBadges`) are private and can only be
+ *   read or written to by the owning user.
+ * - The global `/skills` collection is publicly readable but can only be modified by designated administrators.
+ * - Administrator status is determined by the existence of a document in the `/admins/{userId}` collection,
+ *   a pattern that is highly performant and secure. Writes to this collection are disabled to ensure roles
+ *   are managed out-of-band (e.g., via the Firebase Console or a trusted backend).
+ *
+ * Denormalization for Authorization: To ensure fast and simple rule evaluation, all user-owned documents
+ * (e.g., a Contribution) contain a denormalized `userId` field. The rules enforce that this field matches the
+ * `{userId}` from the document path upon creation and remains immutable thereafter. This strategy is critical
+ * for maintaining relational integrity and enabling performant, secure access control without extra reads.
+ *
+ * Structural Segregation: The design strictly separates user-private data from global-public data. All
+ * documents within a given user subcollection share the same security posture (owner-only), which dramatically
+ * simplifies the rules. Public data (`/skills`) resides in its own collection with a completely different
+ * security model (public-read, admin-write), eliminating complex conditional logic.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     * @param userId The UID to check against the authenticated user.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the document being operated on already exists.
+     * CRITICAL for safe update and delete operations.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Combines ownership and existence checks for secure updates and deletes.
+     * @param userId The UID of the resource's owner.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * Checks if the authenticated user is a designated administrator.
+     * Access is granted if a document with the user's UID exists in the /admins collection.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    /**
+     * Validates that on create, the 'id' field inside a UserProfile document
+     * matches the document's ID in the path, ensuring data consistency.
+     */
+    function hasValidUserProfileIdOnCreate(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * Enforces that the 'id' field on a UserProfile is immutable on update.
+     */
+    function isUserProfileIdImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that on create, the 'userId' field inside a document
+     * matches the user's ID in the path, ensuring ownership is correctly assigned.
+     */
+    function hasValidUserIdOnCreate(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * Enforces that the 'userId' ownership field is immutable on update.
+     */
+    function isUserIdImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // User Profile Rules
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to a user's core profile document.
+     * @path /users/{userId}
+     * @allow (get) Any signed-in user can view another user's profile.
+     * @allow (create, update, delete) The user whose UID matches {userId} can manage their own profile.
+     * @deny (list) Listing all users is forbidden to prevent user enumeration.
+     * @deny (create) A user creating a profile for another user (`request.auth.uid != userId`).
+     * @principle Restricts access to a user's own data tree and enforces self-creation.
+     */
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserProfileIdOnCreate(userId);
+      allow update: if isExistingOwner(userId) && isUserProfileIdImmutable();
+      allow delete: if isExistingOwner(userId);
+
+      // -----------------------------------------------------------------------
+      // User Subcollection Rules
+      // -----------------------------------------------------------------------
+
+      /**
+       * @description Secures the metadata of GitHub repositories linked by a user.
+       * @path /users/{userId}/githubRepositories/{repositoryId}
+       * @allow (get, list, create, update, delete) The user can manage their own repository records.
+       * @deny (get) Another user trying to read this user's repository records.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /githubRepositories/{repositoryId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidUserIdOnCreate(userId);
+        allow update: if isExistingOwner(userId) && isUserIdImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Secures a user's contribution records.
+       * @path /users/{userId}/contributions/{contributionId}
+       * @allow (get, list, create, update, delete) The user can manage their own contribution records.
+       * @deny (list) Another user trying to list all contributions for this user.
+       * @principle Enforces document ownership and validates relational integrity on creation and update.
+       */
+      match /contributions/{contributionId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidUserIdOnCreate(userId);
+        allow update: if isExistingOwner(userId) && isUserIdImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Secures the records of NFT badges owned by a user.
+       * @path /users/{userId}/nftBadges/{nftBadgeId}
+       * @allow (get, list, create, update, delete) The user can manage their own NFT badge records.
+       * @deny (update) Another user trying to modify an NFT record.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /nftBadges/{nftBadgeId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidUserIdOnCreate(userId);
+        allow update: if isExistingOwner(userId) && isUserIdImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Collection Rules
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Manages the global list of skills. This data is public for all to read.
+     * @path /skills/{skillId}
+     * @allow (get, list) Anyone, including unauthenticated users, can read the list of skills.
+     * @allow (create, update, delete) Only administrators can manage the global skill set.
+     * @deny (create) A regular, non-admin user trying to add a new skill.
+     * @principle Implements a public-read, admin-only write pattern for global configuration data.
+     */
+    match /skills/{skillId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && isExistingDoc();
+      allow delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Defines which users have administrative privileges.
+     * @path /admins/{adminId}
+     * @allow None. This collection is for backend checks only and should not be readable or writable by any client.
+     * @deny (get, list) All clients are blocked from reading or listing admins to prevent role discovery.
+     * @deny (create, update, delete) All clients are blocked from writing to prevent privilege escalation.
+     * @principle Implements Database Access Control (DBAC) through a locked-down collection used for existence checks.
+     */
+    match /admins/{adminId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
