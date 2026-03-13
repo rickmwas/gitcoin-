@@ -8,7 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 
 const AnalyzeGitHubContributionsInputSchema = z.object({
   repoSummary: z.string().describe('A summary of the GitHub repository including its purpose, technologies, and structure.'),
