@@ -11,10 +11,11 @@ import { ReactNode } from 'react';
 const projectId = '126ac89aefa7999d3525cca13b7748d9';
 
 // 2. Create wagmiConfig
+const url = typeof window !== 'undefined' ? window.location.origin : 'https://web3modal.com';
 const metadata = {
   name: 'GitCoin++',
   description: 'GitCoin++ Proof-of-Contribution CV system',
-  url: 'https://web3modal.com', // origin domain
+  url: url, // origin domain
   icons: ['https://avatars.githubusercontent.com/u/37784886']
 };
 

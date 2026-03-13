@@ -47,6 +47,11 @@ export function ConnectButton() {
         }
       }
     } catch (error) {
+       if (error instanceof FirebaseError && error.code === 'auth/popup-closed-by-user') {
+        console.log("GitHub sign-in cancelled by user.");
+        return;
+      }
+      
       console.error("GitHub sign-in error", error);
       let title = "An unknown error occurred.";
       let description = "Please try again later.";
