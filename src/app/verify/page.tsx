@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useFirestore } from "@/firebase";
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -22,16 +23,16 @@ type VerifiedData = {
     nftBadges: NFTBadge[];
 };
 
-export default function VerifyPage() {
+function VerifyContent() {
     const [walletAddress, setWalletAddress] = useState('');
     const [verifiedData, setVerifiedData] = useState<VerifiedData | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const firestore = useFirestore();
+    const searchParams = useSearchParams();
 
-    const handleVerify = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!walletAddress || !firestore) {
+    const runVerification = async (addressToVerify: string) => {
+        if (!addressToVerify || !firestore) {
             setError("Please enter a wallet address. Firestore might not be available.");
             return;
         }
@@ -41,7 +42,7 @@ export default function VerifyPage() {
 
         try {
             const usersRef = collection(firestore, 'users');
-            const q = query(usersRef, where('walletAddress', '==', walletAddress.toLowerCase()));
+            const q = query(usersRef, where('walletAddress', '==', addressToVerify.toLowerCase()));
             const querySnapshot = await getDocs(q);
 
             if (querySnapshot.empty) {
@@ -79,11 +80,24 @@ export default function VerifyPage() {
             setIsLoading(false);
         }
     };
+    
+    useEffect(() => {
+        const addressFromQuery = searchParams.get('walletAddress');
+        if (addressFromQuery) {
+            setWalletAddress(addressFromQuery);
+            runVerification(addressFromQuery);
+        }
+    }, [searchParams, firestore]);
+
+    const handleVerifyFormSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        runVerification(walletAddress);
+    };
 
     const displayUser = verifiedData ? {
         name: verifiedData.userProfile.githubUsername,
         githubUsername: verifiedData.userProfile.githubUsername,
-        walletAddress: `${verifiedData.userProfile.walletAddress.slice(0, 6)}...${verifiedData.userProfile.walletAddress.slice(-4)}`,
+        walletAddress: verifiedData.userProfile.walletAddress,
         avatarUrl: verifiedData.userProfile.profileImageUrl || "https://picsum.photos/seed/user-avatar/100/100"
     } : null;
 
@@ -113,7 +127,7 @@ export default function VerifyPage() {
                             <CardTitle className="font-headline">Verify Candidate Credentials</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <form onSubmit={handleVerify} className="flex items-center gap-2">
+                            <form onSubmit={handleVerifyFormSubmit} className="flex items-center gap-2">
                                 <Input
                                     type="text"
                                     placeholder="Enter candidate's wallet address"
@@ -169,6 +183,14 @@ export default function VerifyPage() {
             </main>
         </div>
     );
+}
+
+export default function VerifyPage() {
+    return (
+        <Suspense fallback={<LoadingState />}>
+            <VerifyContent />
+        </Suspense>
+    )
 }
 
 function LoadingState() {

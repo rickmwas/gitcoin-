@@ -57,7 +57,7 @@ export default function Home() {
   const displayUser = {
       name: userProfile.githubUsername || user.displayName || 'Anonymous',
       githubUsername: userProfile.githubUsername || 'N/A',
-      walletAddress: userProfile.walletAddress ? `${userProfile.walletAddress.slice(0, 6)}...${userProfile.walletAddress.slice(-4)}` : 'Not connected',
+      walletAddress: userProfile.walletAddress || 'Not connected',
       avatarUrl: userProfile.profileImageUrl || user.photoURL || "https://picsum.photos/seed/user-avatar/100/100"
   };
 
