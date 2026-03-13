@@ -10,6 +10,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 
 export function ConnectButton() {
@@ -21,6 +22,7 @@ export function ConnectButton() {
   const { connect, connectors } = useConnect();
   const { disconnect: disconnectWallet } = useDisconnect();
   const { toast } = useToast();
+  const [isWalletDialogOpen, setIsWalletDialogOpen] = React.useState(false);
 
   const handleGithubLogin = async () => {
     const provider = new GithubAuthProvider();
@@ -68,16 +70,9 @@ export function ConnectButton() {
     }
   };
   
-  const handleWalletConnect = () => {
-    if (connectors.length > 0) {
-      connect({ connector: connectors[0] });
-    } else {
-        toast({
-            variant: "destructive",
-            title: "No wallet connector found",
-            description: "Please install a wallet extension like MetaMask.",
-        });
-    }
+  const handleWalletConnect = (connector: ReturnType<typeof useConnect>['connectors'][number]) => {
+    connect({ connector });
+    setIsWalletDialogOpen(false);
   };
 
   const handleLogout = async () => {
@@ -112,9 +107,33 @@ export function ConnectButton() {
 
   if (!isConnected) {
     return (
-       <Button onClick={handleWalletConnect} className="bg-gradient-to-r from-accent to-primary text-primary-foreground hover:opacity-90 transition-opacity">
+       <>
+        <Button onClick={() => setIsWalletDialogOpen(true)} className="bg-gradient-to-r from-accent to-primary text-primary-foreground hover:opacity-90 transition-opacity">
             <Wallet className="mr-2 h-4 w-4" /> Connect Wallet
-       </Button>
+        </Button>
+        <Dialog open={isWalletDialogOpen} onOpenChange={setIsWalletDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Connect Wallet</DialogTitle>
+                    <DialogDescription>
+                        Please choose your wallet provider.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    {connectors.filter(c => c.ready).map((connector) => (
+                        <Button key={connector.uid} onClick={() => handleWalletConnect(connector)}>
+                            {connector.name}
+                        </Button>
+                    ))}
+                    {connectors.filter(c => c.ready).length === 0 && (
+                        <p className="text-center text-sm text-muted-foreground">
+                            No wallet providers found. Please install a wallet extension like MetaMask or OKX Wallet.
+                        </p>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+       </>
     );
   }
   
