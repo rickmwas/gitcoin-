@@ -22,6 +22,7 @@ export interface Repository {
   skills?: string[];
   complexityScore?: number;
   impactScore?: number;
+  contributionQuality?: "low" | "medium" | "high";
 }
 
 

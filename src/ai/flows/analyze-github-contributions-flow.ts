@@ -26,6 +26,7 @@ const AnalyzeGitHubContributionsOutputSchema = z.object({
   skills: z.array(z.string()).describe('A list of technical skills demonstrated in the repository (e.g., Node.js, Python, Machine Learning).'),
   complexityScore: z.number().int().min(0).max(100).describe('A score from 0-100 indicating the complexity of the contributions.'),
   impactScore: z.number().int().min(0).max(100).describe('A score from 0-100 indicating the impact of the contributions.'),
+  contributionQuality: z.enum(["low", "medium", "high"]).describe("An assessment of the contribution quality, considering factors like commit messages, code structure, and potential value."),
 });
 export type AnalyzeGitHubContributionsOutput = z.infer<typeof AnalyzeGitHubContributionsOutputSchema>;
 
@@ -39,11 +40,13 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeGitHubContributionsOutputSchema},
   prompt: `You are an expert software engineer and AI specialized in analyzing GitHub repositories and commits.
 Your task is to identify the technical skills demonstrated, and generate a complexity and impact score for the contributions.
+You must also analyze the quality of the contribution.
 
 Analyze the provided GitHub repository information and recent commit messages. Based on this, output a JSON object containing:
 - A list of 'skills' used (e.g., Node.js, Python, Machine Learning, React, TypeScript, AWS, Docker, etc.).
 - A 'complexityScore' from 0-100, reflecting the technical difficulty and scope of the contributions.
-- An 'impactScore' from 0-100, reflecting the significance and value of the contributions to the project and potentially to its users.
+- An 'impactScore' from 0-100, reflecting the significance and value of the contributions to the project and potentially to its users. Consider the project's popularity (inferred from summary) and whether it's a team or solo project.
+- A 'contributionQuality' of "low", "medium", or "high". Evaluate the commit messages for clarity and descriptiveness. "feat: Implement wallet connection" is higher quality than "stuff". Also consider if commits appear to be spam or low-value.
 
 Repository Summary:
 {{{repoSummary}}}
