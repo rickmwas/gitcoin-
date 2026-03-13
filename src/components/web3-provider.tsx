@@ -2,13 +2,13 @@
 
 import { WagmiProvider, createConfig, http } from 'wagmi';
 import { mainnet, sepolia } from 'wagmi/chains';
-import { injected } from 'wagmi/connectors';
+import { injected, okx } from 'wagmi/connectors';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 
 const config = createConfig({
   chains: [mainnet, sepolia],
-  connectors: [injected()],
+  connectors: [injected(), okx()],
   transports: {
     [mainnet.id]: http(),
     [sepolia.id]: http(),

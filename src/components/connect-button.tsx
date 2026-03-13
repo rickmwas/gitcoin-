@@ -10,6 +10,14 @@ import { doc, getDoc } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 
 export function ConnectButton() {
@@ -21,6 +29,7 @@ export function ConnectButton() {
   const { connect, connectors } = useConnect();
   const { disconnect: disconnectWallet } = useDisconnect();
   const { toast } = useToast();
+  const [isWalletDialogOpen, setIsWalletDialogOpen] = React.useState(false);
 
   const handleGithubLogin = async () => {
     const provider = new GithubAuthProvider();
@@ -68,11 +77,6 @@ export function ConnectButton() {
     }
   };
 
-  const handleWalletConnect = () => {
-    if (!user || !connectors.length) return;
-    connect({ connector: connectors[0] });
-  };
-
   const handleLogout = async () => {
     await signOut(auth);
     if (isConnected) {
@@ -105,9 +109,37 @@ export function ConnectButton() {
 
   if (!isConnected) {
     return (
-      <Button onClick={handleWalletConnect} className="bg-gradient-to-r from-accent to-primary text-primary-foreground hover:opacity-90 transition-opacity">
-        <Wallet className="mr-2 h-4 w-4" /> Connect Wallet
-      </Button>
+      <Dialog open={isWalletDialogOpen} onOpenChange={setIsWalletDialogOpen}>
+        <DialogTrigger asChild>
+          <Button className="bg-gradient-to-r from-accent to-primary text-primary-foreground hover:opacity-90 transition-opacity">
+            <Wallet className="mr-2 h-4 w-4" /> Connect Wallet
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Connect Wallet</DialogTitle>
+            <DialogDescription>
+              Choose your preferred wallet provider.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 pt-4">
+            {connectors.map((connector) => (
+              <Button
+                key={connector.uid}
+                onClick={() => {
+                  connect({ connector });
+                  setIsWalletDialogOpen(false);
+                }}
+                variant="outline"
+                className="justify-start"
+              >
+                {connector.name}
+                {!connector.ready && " (unsupported)"}
+              </Button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     );
   }
   
