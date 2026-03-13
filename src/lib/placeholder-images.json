@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "nft-1",
+      "description": "NFT badge for a project contribution",
+      "imageUrl": "https://picsum.photos/seed/nft1/300/300",
+      "imageHint": "abstract art"
+    },
+    {
+      "id": "nft-2",
+      "description": "NFT badge for a project contribution",
+      "imageUrl": "https://picsum.photos/seed/nft2/300/300",
+      "imageHint": "digital code"
+    },
+    {
+      "id": "nft-3",
+      "description": "NFT badge for a project contribution",
+      "imageUrl": "https://picsum.photos/seed/nft3/300/300",
+      "imageHint": "geometric pattern"
+    },
+    {
+      "id": "nft-4",
+      "description": "NFT badge for a project contribution",
+      "imageUrl": "https://picsum.photos/seed/nft4/300/300",
+      "imageHint": "futuristic city"
+    }
+  ]
 }
