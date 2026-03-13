@@ -8,6 +8,8 @@ import { GithubAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useAccount, useConnect, useDisconnect, useEnsName } from "wagmi";
 import { doc, getDoc } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useToast } from '@/hooks/use-toast';
+import { FirebaseError } from 'firebase/app';
 
 
 export function ConnectButton() {
@@ -18,6 +20,7 @@ export function ConnectButton() {
   const { data: ensName } = useEnsName({ address });
   const { connect, connectors } = useConnect();
   const { disconnect: disconnectWallet } = useDisconnect();
+  const { toast } = useToast();
 
   const handleGithubLogin = async () => {
     const provider = new GithubAuthProvider();
@@ -44,6 +47,24 @@ export function ConnectButton() {
       }
     } catch (error) {
       console.error("GitHub sign-in error", error);
+      let title = "An unknown error occurred.";
+      let description = "Please try again later.";
+
+      if (error instanceof FirebaseError) {
+          if (error.code === 'auth/operation-not-allowed') {
+              title = "GitHub Sign-In Not Enabled";
+              description = "Please enable GitHub sign-in in your Firebase project's console.";
+          } else {
+              title = "Sign-In Failed";
+              description = error.message;
+          }
+      }
+
+      toast({
+        variant: "destructive",
+        title: title,
+        description: description,
+      });
     }
   };
 
