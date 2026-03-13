@@ -9,9 +9,9 @@ import { CareerGraph } from "@/components/career-graph";
 import { ContributionsSection } from "@/components/contributions-section";
 import { NftGallery } from "@/components/nft-gallery";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { careerData, nfts } from "@/lib/data";
+import { careerData } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Repository } from "@/lib/types";
+import type { Repository, NFTBadge, Nft } from "@/lib/types";
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -38,7 +38,15 @@ export default function Home() {
   }, [user, firestore]);
   const { data: repositories, isLoading: areReposLoading } = useCollection<Repository>(reposCollectionRef);
 
-  if (isUserLoading || (user && (isProfileLoading || areReposLoading))) {
+  // Fetch user NFT badges
+  const nftBadgesCollectionRef = useMemoFirebase(() => {
+      if (!user || !firestore) return null;
+      return collection(firestore, "users", user.uid, "nftBadges");
+  }, [user, firestore]);
+  const { data: nftBadges, isLoading: areNftsLoading } = useCollection<NFTBadge>(nftBadgesCollectionRef);
+
+
+  if (isUserLoading || (user && (isProfileLoading || areReposLoading || areNftsLoading))) {
     return <LoadingState />;
   }
 
@@ -66,8 +74,12 @@ export default function Home() {
 
   const totalTrustScore = (userProfile.trustScore || 0) + repoTrustScore;
   
-  // NOTE: CareerData and NFTs are still using mock data as there's no flow to create them yet.
-  // This can be a follow-up task.
+  const galleryNfts: Nft[] = nftBadges?.map(badge => ({
+      id: badge.id,
+      name: `NFT for ${badge.projectName}`,
+      imageUrl: badge.imageUrl,
+      projectName: badge.projectName,
+  })) || [];
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -84,7 +96,7 @@ export default function Home() {
             <div className="lg:col-span-8 xl:col-span-9 space-y-8">
               <CareerGraph data={careerData} />
               <ContributionsSection repositories={repositories || []} />
-              <NftGallery nfts={nfts} />
+              <NftGallery nfts={galleryNfts} />
             </div>
           </div>
         </div>

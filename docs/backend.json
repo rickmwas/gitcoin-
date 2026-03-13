@@ -265,6 +265,11 @@
           "description": "URI pointing to the NFT's metadata, typically stored on IPFS.",
           "format": "uri"
         },
+        "imageUrl": {
+          "type": "string",
+          "description": "Data URI of the generated NFT image.",
+          "format": "uri"
+        },
         "transactionHash": {
           "type": "string",
           "description": "The blockchain transaction hash of the NFT minting event."
@@ -305,6 +310,7 @@
         "contractAddress",
         "tokenId",
         "metadataUri",
+        "imageUrl",
         "transactionHash",
         "mintedAt",
         "projectName",

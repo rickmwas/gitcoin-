@@ -38,4 +38,21 @@ export interface Nft {
   projectName: string;
 }
 
+export interface NFTBadge {
+    id: string;
+    contributionId: string;
+    userId: string;
+    contractAddress: string;
+    tokenId: string;
+    metadataUri: string;
+    transactionHash: string;
+    mintedAt: string;
+    projectName: string;
+    skillsSnapshot: string[];
+    impactScoreSnapshot: number;
+    trustScoreSnapshot: number;
+    githubRepoHashSnapshot: string;
+    imageUrl: string;
+}
+
 export type AnalysisResult = AnalyzeGitHubContributionsOutput;

@@ -1,27 +1,30 @@
 "use server";
 
 import { z } from "zod";
+import { v4 as uuidv4 } from "uuid";
 import {
   analyzeGitHubContributions,
   type AnalyzeGitHubContributionsOutput,
 } from "@/ai/flows/analyze-github-contributions-flow";
+import { generateNftImage } from "@/ai/flows/generate-nft-image-flow";
+import type { NFTBadge } from "@/lib/types";
 
-const schema = z.object({
+const analyzeSchema = z.object({
   repoId: z.string(),
   repoName: z.string(),
 });
 
-type State = {
-  data: (AnalyzeGitHubContributionsOutput & { repoId: string }) | null;
+type AnalyzeState = {
+  data: (AnalyzeGitHubContributionsOutput & { repoId: string, repoName: string }) | null;
   error: string | null;
   message?: string;
 };
 
 export async function analyzeRepositoryAction(
-  prevState: State,
+  prevState: AnalyzeState,
   formData: FormData
-): Promise<State> {
-  const validatedFields = schema.safeParse({
+): Promise<AnalyzeState> {
+  const validatedFields = analyzeSchema.safeParse({
     repoId: formData.get("repoId"),
     repoName: formData.get("repoName"),
   });
@@ -68,10 +71,91 @@ export async function analyzeRepositoryAction(
   try {
     const analysis = await analyzeGitHubContributions(mockRepoData);
     // Return the analysis data along with the repoId so the client can update Firestore
-    return { data: { ...analysis, repoId }, error: null, message: "Analysis successful!" };
+    return { data: { ...analysis, repoId, repoName }, error: null, message: "Analysis successful!" };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
     return { data: null, error: `Failed to analyze repository: ${errorMessage}` };
+  }
+}
+
+
+const mintSchema = z.object({
+  repoId: z.string(),
+  repoName: z.string(),
+  skills: z.preprocess((val) => {
+    if (typeof val === 'string') {
+      return val.split(',');
+    }
+    return val;
+  }, z.array(z.string())),
+  complexityScore: z.coerce.number(),
+  impactScore: z.coerce.number(),
+  trustScore: z.coerce.number(),
+});
+
+type MintState = {
+  data: (Omit<NFTBadge, 'userId'>) | null;
+  error: string | null;
+  message?: string;
+};
+
+export async function mintNftAction(
+  prevState: MintState,
+  formData: FormData
+): Promise<MintState> {
+  const validatedFields = mintSchema.safeParse({
+    repoId: formData.get('repoId'),
+    repoName: formData.get('repoName'),
+    skills: formData.get('skills'),
+    complexityScore: formData.get('complexityScore'),
+    impactScore: formData.get('impactScore'),
+    trustScore: formData.get('trustScore'),
+  });
+
+  if (!validatedFields.success) {
+    console.error('Mint NFT validation failed:', validatedFields.error);
+    return {
+      data: null,
+      error: 'Invalid data for minting NFT.',
+    };
+  }
+
+  const { repoName, skills, complexityScore, impactScore, trustScore, repoId } = validatedFields.data;
+
+  try {
+    const { imageUrl } = await generateNftImage({
+      repoName,
+      skills,
+      complexityScore,
+      impactScore,
+    });
+
+    if (!imageUrl) {
+      throw new Error('Failed to generate NFT image.');
+    }
+    
+    const newNft: Omit<NFTBadge, 'userId'> = {
+        id: uuidv4(),
+        contributionId: repoId,
+        contractAddress: '0x123...abc', // Mock address
+        tokenId: `GCB-${Math.floor(Math.random() * 10000)}`,
+        metadataUri: 'ipfs://mock-uri',
+        transactionHash: `0x${[...Array(64)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')}`,
+        mintedAt: new Date().toISOString(),
+        projectName: repoName,
+        skillsSnapshot: skills,
+        impactScoreSnapshot: impactScore,
+        trustScoreSnapshot: trustScore,
+        githubRepoHashSnapshot: 'mock-hash',
+        imageUrl,
+    };
+    
+    return { data: newNft, error: null, message: "NFT Minted Successfully!" };
+
+  } catch (e) {
+    console.error('Mint NFT Action Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+    return { data: null, error: `Failed to mint NFT: ${errorMessage}` };
   }
 }
