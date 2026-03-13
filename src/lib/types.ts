@@ -7,17 +7,23 @@ export interface User {
   avatarUrl: string;
 }
 
-export interface Contribution {
-  id: string;
-  type: "repo";
+// This represents a repository fetched from Firestore
+export interface Repository {
+  id: string; // The Firestore document ID, which will be the repo's GitHub ID as a string.
+  githubId: number;
   name: string;
-  description: string;
+  owner: string;
+  description: string | null;
   url: string;
+  language: string | null;
   stars: number;
   forks: number;
-  language: string;
-  updatedAt: string;
+  // AI Analysis fields
+  skills?: string[];
+  complexityScore?: number;
+  impactScore?: number;
 }
+
 
 export interface CareerDataPoint {
   date: string;

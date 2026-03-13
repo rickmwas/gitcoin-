@@ -1,7 +1,7 @@
 'use client';
 
-import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { doc, collection } from "firebase/firestore";
 import { UserProfileCard } from "@/components/user-profile-card";
 import { TrustScoreGauge } from "@/components/trust-score-gauge";
 import { SkillsCard } from "@/components/skills-card";
@@ -9,8 +9,9 @@ import { CareerGraph } from "@/components/career-graph";
 import { ContributionsSection } from "@/components/contributions-section";
 import { NftGallery } from "@/components/nft-gallery";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { contributions, careerData, nfts, skills } from "@/lib/data";
+import { careerData, nfts } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Repository } from "@/lib/types";
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -30,7 +31,14 @@ export default function Home() {
     trustScore: number;
   }>(userDocRef);
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  // Fetch user repositories
+  const reposCollectionRef = useMemoFirebase(() => {
+      if (!user || !firestore) return null;
+      return collection(firestore, "users", user.uid, "githubRepositories");
+  }, [user, firestore]);
+  const { data: repositories, isLoading: areReposLoading } = useCollection<Repository>(reposCollectionRef);
+
+  if (isUserLoading || (user && (isProfileLoading || areReposLoading))) {
     return <LoadingState />;
   }
 
@@ -45,6 +53,22 @@ export default function Home() {
       avatarUrl: userProfile.profileImageUrl || user.photoURL || "https://picsum.photos/seed/user-avatar/100/100"
   };
 
+  // Process fetched data for child components
+  const allSkills = repositories?.flatMap(repo => repo.skills || []) || [];
+  const uniqueSkills = [...new Set(allSkills)];
+
+  const repoTrustScore = repositories?.reduce((acc, repo) => {
+    const complexity = repo.complexityScore || 0;
+    const impact = repo.impactScore || 0;
+    // Weighted average for each repo's contribution to trust
+    return acc + (complexity * 0.5 + impact * 0.3);
+  }, 0) || 0;
+
+  const totalTrustScore = (userProfile.trustScore || 0) + repoTrustScore;
+  
+  // NOTE: CareerData and NFTs are still using mock data as there's no flow to create them yet.
+  // This can be a follow-up task.
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <DashboardHeader />
@@ -53,13 +77,13 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <aside className="lg:col-span-4 xl:col-span-3 space-y-8">
               <UserProfileCard user={displayUser} />
-              <TrustScoreGauge score={userProfile.trustScore || 0} />
-              <SkillsCard skills={skills} />
+              <TrustScoreGauge score={Math.min(100, Math.round(totalTrustScore))} />
+              <SkillsCard skills={uniqueSkills} />
             </aside>
 
             <div className="lg:col-span-8 xl:col-span-9 space-y-8">
               <CareerGraph data={careerData} />
-              <ContributionsSection initialContributions={contributions} />
+              <ContributionsSection repositories={repositories || []} />
               <NftGallery nfts={nfts} />
             </div>
           </div>
@@ -106,5 +130,3 @@ function LoggedOutState() {
         </div>
     )
 }
-
-    

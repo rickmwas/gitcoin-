@@ -6,7 +6,7 @@ import { Github, Wallet, Check, LogOut } from "lucide-react";
 import { useAuth, useUser, useFirestore } from "@/firebase";
 import { GithubAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useAccount, useDisconnect, useEnsName } from "wagmi";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection } from "firebase/firestore";
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
@@ -25,10 +25,15 @@ export function ConnectButton() {
 
   const handleGithubLogin = async () => {
     const provider = new GithubAuthProvider();
+    provider.addScope('repo');
     try {
       const result = await signInWithPopup(auth, provider);
       const githubUser = result.user;
       const additionalUserInfo = result.additionalUserInfo;
+
+      // Get GitHub access token
+      const credential = GithubAuthProvider.credentialFromResult(result);
+      const accessToken = credential?.accessToken;
 
       if (githubUser && githubUser.email) {
         const userRef = doc(firestore, "users", githubUser.uid);
@@ -44,6 +49,37 @@ export function ConnectButton() {
             updatedAt: new Date().toISOString(),
             walletAddress: "",
           }, { merge: true });
+        }
+
+        // Fetch and store GitHub repositories
+        if (accessToken) {
+          const reposResponse = await fetch('https://api.github.com/user/repos?sort=pushed&per_page=20', {
+            headers: {
+              Authorization: `token ${accessToken}`,
+            },
+          });
+
+          if (reposResponse.ok) {
+            const repos = await reposResponse.json();
+            const reposCollectionRef = collection(firestore, 'users', githubUser.uid, 'githubRepositories');
+            
+            for (const repo of repos) {
+              const repoDocRef = doc(reposCollectionRef, String(repo.id));
+              setDocumentNonBlocking(repoDocRef, {
+                userId: githubUser.uid,
+                githubId: repo.id,
+                name: repo.name,
+                owner: repo.owner.login,
+                description: repo.description,
+                url: repo.html_url,
+                language: repo.language,
+                stars: repo.stargazers_count,
+                forks: repo.forks_count,
+              }, { merge: true });
+            }
+          } else {
+             console.error("Failed to fetch GitHub repositories");
+          }
         }
       }
     } catch (error) {
