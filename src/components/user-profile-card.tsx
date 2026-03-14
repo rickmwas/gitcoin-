@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import QRCode from "react-qr-code";
 import type { User } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ interface UserProfileCardProps {
 
 export function UserProfileCard({ user, className }: UserProfileCardProps) {
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+  const [verificationUrl, setVerificationUrl] = useState('');
   const { toast } = useToast();
 
   const displayAddress = user.walletAddress ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}` : 'Not connected';
@@ -30,12 +31,12 @@ export function UserProfileCard({ user, className }: UserProfileCardProps) {
     }
   };
   
-  const getVerificationUrl = () => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/verify?walletAddress=${user.walletAddress}`;
+  useEffect(() => {
+    // Only generate the URL when the dialog is opened on the client-side
+    if (isQrDialogOpen && user.walletAddress) {
+      setVerificationUrl(`${window.location.origin}/verify?walletAddress=${user.walletAddress}`);
     }
-    return '';
-  }
+  }, [isQrDialogOpen, user.walletAddress]);
 
   return (
     <>
@@ -84,7 +85,7 @@ export function UserProfileCard({ user, className }: UserProfileCardProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-center p-4 bg-white rounded-lg">
-            {user.walletAddress && <QRCode value={getVerificationUrl()} size={256} />}
+            {verificationUrl && <QRCode value={verificationUrl} size={256} />}
           </div>
         </DialogContent>
       </Dialog>
