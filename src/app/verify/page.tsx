@@ -46,7 +46,7 @@ function VerifyContent() {
             const querySnapshot = await getDocs(q);
 
             if (querySnapshot.empty) {
-                throw new Error("No user found with this wallet address. Note: you may need to create a Firestore index for this query.");
+                throw new Error("No user found with this wallet address. Please check the address and try again.");
             }
 
             const userDoc = querySnapshot.docs[0];

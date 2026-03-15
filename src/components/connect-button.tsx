@@ -133,8 +133,9 @@ export function ConnectButton() {
     if (isConnected && address && user) {
       const userRef = doc(firestore, "users", user.uid);
       getDoc(userRef).then(userDoc => {
-        if (userDoc.exists() && userDoc.data().walletAddress !== address) {
-            updateDocumentNonBlocking(userRef, { walletAddress: address, updatedAt: new Date().toISOString() });
+        const lowerCaseAddress = address.toLowerCase();
+        if (userDoc.exists() && userDoc.data().walletAddress !== lowerCaseAddress) {
+            updateDocumentNonBlocking(userRef, { walletAddress: lowerCaseAddress, updatedAt: new Date().toISOString() });
         }
       })
     }
