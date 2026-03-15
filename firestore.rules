@@ -10,7 +10,7 @@
  * `/skills` collection. Administrative roles are managed via an existence-based check in the `/admins` collection.
  *
  * Key Security Decisions:
- * - User Enumeration is blocked by disallowing `list` operations on the top-level `/users` collection.
+ * - User Enumeration is now allowed for signed-in users to support the verification feature, but disallowed for public access.
  * - All user subcollections (`githubRepositories`, `contributions`, `nftBadges`) are private and can only be
  *   read or written to by the owning user.
  * - The global `/skills` collection is publicly readable but can only be modified by designated administrators.
@@ -114,14 +114,14 @@ service cloud.firestore {
      * @description Controls access to a user's core profile document.
      * @path /users/{userId}
      * @allow (get) Any signed-in user can view another user's profile.
+     * @allow (list) Any signed-in user can query the users collection (e.g., for verification).
      * @allow (create, update, delete) The user whose UID matches {userId} can manage their own profile.
-     * @deny (list) Listing all users is forbidden to prevent user enumeration.
      * @deny (create) A user creating a profile for another user (`request.auth.uid != userId`).
      * @principle Restricts access to a user's own data tree and enforces self-creation.
      */
     match /users/{userId} {
       allow get: if isSignedIn();
-      allow list: if false;
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) && hasValidUserProfileIdOnCreate(userId);
       allow update: if isExistingOwner(userId) && isUserProfileIdImmutable();
       allow delete: if isExistingOwner(userId);
